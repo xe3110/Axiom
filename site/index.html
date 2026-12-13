@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- Set your repository URL here once. Every GitHub link on the page uses it. -->
+<meta name="axiom-repo" content="https://github.com/xe3110/Axiom" />
+<title>AXIOM: a local-first multi-AI research lab</title>
+<meta name="description" content="Several AI agents (Claude Code, Codex, Gemini, local Ollama models) investigate a scientific question independently, cite real literature, critique each other and write a research dossier. Runs on your own machine." />
+<meta name="theme-color" content="#0b0d18" />
+<meta property="og:title" content="AXIOM: a local-first multi-AI research lab" />
+<meta property="og:description" content="Independent AI agents, real citations, structured debate, one research dossier. Runs on your machine." />
+<meta property="og:image" content="/assets/dashboard.jpg" />
+<meta property="og:type" content="website" />
+<link rel="icon" type="image/svg+xml" href="/logo.svg" />
+<style>
+:root {
+  --bg: #0b0d18; --panel: #121628; --panel-2: #171c33; --line: #262d4d; --line-2: #333b63; --text: #e6e8f5; --muted: #9aa0c3; --faint: #6b7199;
+  --accent: #7c8cff; --accent-2: #a46bff; --ok: #3fc1a5; --warn: #e5b45a; --bad: #ef6b7b; --info: #63a8ff;
+  --glass: color-mix(in srgb, var(--panel) 62%, transparent); --glass-line: color-mix(in srgb, var(--accent) 18%, var(--line));
+  --mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: radial-gradient(1400px 900px at 75% -10%, #1a1f45, var(--bg) 60%) fixed, var(--bg); color: var(--text);
+  font: 16px/1.6 -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+code { font-family: var(--mono); font-size: 0.88em; background: #ffffff10; padding: 1px 6px; border-radius: 5px; }
+h1, h2, h3 { margin: 0; letter-spacing: -0.02em; line-height: 1.15; }
+.wrap { width: min(1180px, 100% - 40px); margin: 0 auto; }
+
+/* ---------- parallax backdrop ---------- */
+.scene { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.layer { position: absolute; inset: -120px; will-change: transform;
+  transform: translate3d(calc(var(--mx, 0) * var(--d) * -1px), calc(var(--my, 0) * var(--d) * -1px - var(--sy, 0) * var(--d) * 0.01px), 0); }
+.layer i { position: absolute; left: 0; top: 0; width: 1px; height: 1px; border-radius: 50%; }
+.blob { position: absolute; border-radius: 50%; filter: blur(80px); }
+.b1 { width: 700px; height: 700px; left: 55%; top: -15%; background: radial-gradient(circle, #5b63ff55, transparent 65%); }
+.b2 { width: 600px; height: 600px; left: -10%; top: 45%; background: radial-gradient(circle, #b04bff3a, transparent 65%); }
+.b3 { width: 500px; height: 500px; left: 72%; top: 120%; background: radial-gradient(circle, #19d3c52a, transparent 65%); }
+.ring { position: absolute; left: 64%; top: 6%; border-radius: 50%; border: 1px solid #7c8cff40; transform: rotateX(72deg); animation: orbit 60s linear infinite; }
+.r1 { width: 560px; height: 560px; } .r2 { width: 400px; height: 400px; margin: 80px; border-color: #a46bff40; animation-duration: 40s; animation-direction: reverse; } .r3 { width: 240px; height: 240px; margin: 160px; border-style: dashed; animation-duration: 26s; }
+@keyframes orbit { to { transform: rotateX(72deg) rotateZ(360deg); } }
+.floor { position: absolute; left: -40%; right: -40%; bottom: -8%; height: 50%; perspective: 420px; perspective-origin: 50% 0;
+  transform: translate3d(calc(var(--mx, 0) * -50px), 0, 0); }
+.floor div { position: absolute; inset: 0; transform: rotateX(74deg); transform-origin: 50% 0; opacity: 0.5;
+  background-image: linear-gradient(#7c8cff55 1px, transparent 1px), linear-gradient(90deg, #7c8cff55 1px, transparent 1px); background-size: 64px 64px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 60%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 60%, transparent);
+  animation: run 6s linear infinite; }
+@keyframes run { to { background-position: 0 64px; } }
+
+/* ---------- nav ---------- */
+nav { position: sticky; top: 0; z-index: 20; backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  background: color-mix(in srgb, var(--bg) 60%, transparent); border-bottom: 1px solid #ffffff0d; }
+nav .wrap { display: flex; align-items: center; gap: 26px; height: 64px; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 700; letter-spacing: 0.18em; }
+.brand:hover { text-decoration: none; }
+.brand img { width: 30px; height: 30px; filter: drop-shadow(0 0 10px #7c8cff99); }
+nav .links { display: flex; gap: 22px; margin-left: auto; font-size: 14px; }
+nav .links a { color: var(--muted); } nav .links a:hover { color: var(--text); text-decoration: none; }
+
+/* ---------- buttons ---------- */
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 20px; border-radius: 11px; font-weight: 600; font-size: 15px; border: 1px solid var(--line-2);
+  color: var(--text); background: #ffffff08; transition: transform 0.15s, box-shadow 0.25s, border-color 0.2s; cursor: pointer; }
+.btn:hover { text-decoration: none; border-color: var(--accent); transform: translateY(-1px); }
+.btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border-color: transparent; color: #fff; position: relative; overflow: hidden;
+  box-shadow: 0 10px 30px -10px #7c8cffcc, inset 0 1px 0 #ffffff40; }
+.btn.primary::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, #ffffff55 50%, transparent 70%); transform: translateX(-120%); animation: sweep 3.4s ease-in-out infinite; }
+@keyframes sweep { 60%, 100% { transform: translateX(120%); } }
+.btn.sm { padding: 7px 14px; font-size: 13.5px; }
+.btn svg { width: 18px; height: 18px; fill: currentColor; }
+
+/* ---------- hero ---------- */
+.hero { padding: 90px 0 40px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 50px; align-items: center; }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--accent); }
+.hero h1 { font-size: clamp(40px, 5.4vw, 64px); margin: 14px 0 20px; }
+.holo { background: linear-gradient(100deg, var(--text) 15%, var(--accent) 40%, var(--accent-2) 60%, var(--text) 85%); background-size: 250% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer 9s ease-in-out infinite; }
+@keyframes shimmer { 50% { background-position: 100% 0; } }
+.lead { font-size: 18.5px; color: var(--muted); margin: 0 0 30px; max-width: 560px; }
+.cta { display: flex; gap: 12px; flex-wrap: wrap; }
+.badges { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 26px; }
+.pill { font-size: 12.5px; padding: 4px 11px; border-radius: 99px; border: 1px solid var(--glass-line); color: var(--muted); background: var(--glass); }
+.pill b { color: var(--text); font-weight: 600; }
+
+/* 3D screenshot stack: each shot sits at a different depth and moves with the pointer */
+.stack { position: relative; height: 470px; perspective: 1600px; }
+.stack .shot { position: absolute; width: 88%; border-radius: 14px; border: 1px solid var(--glass-line); overflow: hidden; background: var(--panel);
+  box-shadow: 0 40px 80px -30px #000, 0 0 0 1px #ffffff08, 0 0 60px -20px #7c8cff66; transition: transform 0.25s ease-out; }
+.stack .shot img { display: block; width: 100%; }
+.stack .s1 { left: 12%; top: 0; transform: rotateY(-16deg) rotateX(6deg) translateZ(-120px) translate3d(calc(var(--mx, 0) * -14px), calc(var(--my, 0) * -10px), 0); opacity: 0.75; }
+.stack .s2 { left: 0; top: 70px; transform: rotateY(-16deg) rotateX(6deg) translateZ(0) translate3d(calc(var(--mx, 0) * -26px), calc(var(--my, 0) * -18px), 0); }
+.stack .s3 { left: 30%; top: 210px; width: 62%; transform: rotateY(-16deg) rotateX(6deg) translateZ(110px) translate3d(calc(var(--mx, 0) * -42px), calc(var(--my, 0) * -28px), 0); }
+
+/* ---------- sections ---------- */
+section { padding: 70px 0; }
+.sec-head { max-width: 720px; margin-bottom: 38px; }
+.sec-head h2 { font-size: clamp(28px, 3.4vw, 40px); margin: 10px 0 12px; }
+.sec-head p { color: var(--muted); margin: 0; font-size: 17px; }
+.card { background: var(--glass); border: 1px solid var(--glass-line); border-radius: 16px; padding: 22px; backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  box-shadow: inset 0 1px 0 #ffffff0d, 0 20px 50px -30px #000; }
+.tilt { position: relative; transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 0.6s cubic-bezier(.2,.8,.2,1), box-shadow 0.3s; transform-style: preserve-3d; }
+.tilt.on { transition: transform 0.08s linear, box-shadow 0.3s; box-shadow: 0 0 0 1px #7c8cff66, 0 20px 50px -16px #7c8cff77; }
+.tilt::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 0.3s;
+  background: radial-gradient(400px circle at var(--px, 50%) var(--py, 50%), #7c8cff22, transparent 55%); }
+.tilt.on::after { opacity: 1; }
+.grid { display: grid; gap: 18px; }
+.g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.feat h3 { font-size: 17px; margin: 14px 0 6px; } .feat p { margin: 0; color: var(--muted); font-size: 14.5px; }
+.ico { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-size: 19px; color: #fff;
+  background: radial-gradient(circle at 30% 25%, #ffffff66, var(--c, var(--accent)) 45%, color-mix(in srgb, var(--c, var(--accent)) 50%, #000)); box-shadow: 0 0 24px -4px var(--c, var(--accent)); transform: translateZ(30px); }
+
+/* workflow */
+.flow { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; position: relative; }
+.flow::before { content: ''; position: absolute; left: 10%; right: 10%; top: 27px; height: 2px; background: linear-gradient(90deg, var(--ok), var(--accent), var(--accent-2)); box-shadow: 0 0 14px #7c8cff; }
+.stage { text-align: center; padding: 0 10px; position: relative; }
+.stage i { width: 56px; height: 56px; margin: 0 auto 14px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 800; font-family: var(--mono);
+  background: var(--panel); border: 2px solid var(--accent); box-shadow: 0 0 0 6px #7c8cff1f, 0 0 30px #7c8cff66; }
+.stage b { display: block; margin-bottom: 4px; } .stage span { color: var(--muted); font-size: 14px; }
+.you { display: inline-block; margin-top: 8px; font-size: 11px; font-family: var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--warn); border: 1px solid #e5b45a55; border-radius: 99px; padding: 1px 8px; }
+
+/* gallery */
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 18px; }
+.tab { padding: 8px 16px; border-radius: 99px; border: 1px solid var(--glass-line); background: var(--glass); color: var(--muted); cursor: pointer; font: inherit; font-size: 14px; }
+.tab.on { color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent-2)); border-color: transparent; }
+.viewer { perspective: 1800px; }
+.frame { border-radius: 16px; overflow: hidden; border: 1px solid var(--glass-line); box-shadow: 0 50px 100px -40px #000, 0 0 80px -30px #7c8cff88;
+  transform: rotateX(calc(var(--vy, 0) * 1deg)) rotateY(calc(var(--vx, 0) * 1deg)); transition: transform 0.4s ease-out; }
+.frame .bar { display: flex; gap: 7px; padding: 11px 14px; background: #0e1122; border-bottom: 1px solid var(--line); }
+.frame .bar i { width: 11px; height: 11px; border-radius: 50%; background: #333b63; } .frame .bar i:nth-child(1) { background: #ef6b7b; } .frame .bar i:nth-child(2) { background: #e5b45a; } .frame .bar i:nth-child(3) { background: #3fc1a5; }
+.frame img { display: block; width: 100%; aspect-ratio: 1440 / 900; object-fit: cover; object-position: top; background: var(--panel); }
+.caption { color: var(--muted); margin: 16px 2px 0; min-height: 52px; }
+
+/* tables + code */
+table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--faint); font-weight: 600; font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.06em; }
+tr:last-child td { border-bottom: 0; }
+.ok { color: var(--ok); white-space: nowrap; } .wait { color: var(--warn); white-space: nowrap; }
+.term { background: #070912cc; border: 1px solid var(--glass-line); border-radius: 14px; overflow: hidden; box-shadow: 0 30px 60px -30px #000; }
+.term-h { display: flex; align-items: center; gap: 7px; padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 12.5px; color: var(--faint); }
+.term-h i { width: 10px; height: 10px; border-radius: 50%; background: #333b63; }
+.term-h button { margin-left: auto; background: none; border: 1px solid var(--line-2); color: var(--muted); border-radius: 7px; padding: 3px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+.term-h button:hover { color: var(--text); border-color: var(--accent); }
+pre { margin: 0; padding: 18px 20px; overflow-x: auto; font: 13.5px/1.75 var(--mono); color: #cfd4f5; }
+pre .c { color: var(--faint); } pre .p { color: var(--ok); user-select: none; }
+ul.ticks { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+ul.ticks li { padding-left: 28px; position: relative; color: var(--muted); font-size: 15px; }
+ul.ticks li::before { content: '✓'; position: absolute; left: 0; top: 0; width: 19px; height: 19px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; color: #fff; background: var(--c, var(--ok)); }
+ul.ticks li b { color: var(--text); font-weight: 600; }
+.note { font-size: 14px; color: var(--muted); border-left: 3px solid var(--warn); padding: 4px 0 4px 14px; margin-top: 18px; }
+
+/* closing */
+.final { text-align: center; padding: 60px 30px; position: relative; overflow: hidden; }
+.final h2 { font-size: clamp(28px, 3.6vw, 42px); margin: 10px 0 14px; }
+.final p { color: var(--muted); max-width: 620px; margin: 0 auto 26px; }
+.final .cta { justify-content: center; }
+footer { padding: 40px 0 60px; color: var(--faint); font-size: 13.5px; border-top: 1px solid #ffffff0d; margin-top: 40px; }
+footer .wrap { display: flex; gap: 20px; flex-wrap: wrap; justify-content: space-between; }
+
+/* reveal on scroll */
+.reveal { opacity: 0; transform: perspective(1000px) translateY(30px) rotateX(8deg); transition: opacity 0.8s cubic-bezier(.2,.8,.2,1), transform 0.8s cubic-bezier(.2,.8,.2,1); }
+.reveal.in { opacity: 1; transform: none; }
+
+@media (max-width: 960px) {
+  .hero { grid-template-columns: 1fr; padding-top: 50px; } .stack { height: 360px; }
+  .g3 { grid-template-columns: 1fr 1fr; } .flow { grid-template-columns: 1fr; gap: 22px; } .flow::before { display: none; }
+  nav .links a.hide-sm { display: none; }
+}
+@media (max-width: 640px) { .g3, .g2 { grid-template-columns: 1fr; } .stack { height: 260px; } table { font-size: 13px; } th, td { padding: 9px 8px; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .reveal { opacity: 1; transform: none; } .tilt { transform: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true">
+  <div class="layer" style="--d:8"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i></div>
+  <div class="layer" id="st0" style="--d:12;opacity:.45"><i></i></div>
+  <div class="layer" id="st1" style="--d:26;opacity:.7"><i></i></div>
+  <div class="layer" id="st2" style="--d:44"><i></i></div>
+  <div class="layer" style="--d:34;perspective:900px"><i class="ring r1"></i><i class="ring r2"></i><i class="ring r3"></i></div>
+  <div class="floor"><div></div></div>
+</div>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="/logo.svg" alt="" />AXIOM</a>
+    <div class="links">
+      <a href="#how" class="hide-sm">How it works</a>
+      <a href="#features" class="hide-sm">Features</a>
+      <a href="#tour" class="hide-sm">Tour</a>
+      <a href="#dev">Developers</a>
+      <a href="#start">Quick start</a>
+    </div>
+    <a class="btn sm" data-repo href="#"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a>
+  </div>
+</nav>
+
+<main id="top">
+  <div class="wrap hero">
+    <div>
+      <div class="eyebrow">Local-first · multi-AI · open source</div>
+      <h1>A research lab of <span class="holo">independent AI minds</span></h1>
+      <p class="lead">Ask a scientific question. Claude Code, Codex, Gemini and local Ollama models each investigate it on their own, cite real literature, critique each other's findings, revise, and hand off to a synthesizer that writes a research dossier. Every conclusion is labelled established, supported, plausible or speculative.</p>
+      <div class="cta">
+        <a class="btn primary" href="#start">Get started</a>
+        <a class="btn" data-repo href="#"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 .2l2.4 4.9 5.4.8-3.9 3.8.9 5.4L8 12.6l-4.8 2.5.9-5.4L.2 5.9l5.4-.8z"/></svg>Star on GitHub</a>
+      </div>
+      <div class="badges">
+        <span class="pill"><b>Runs on</b> your machine</span>
+        <span class="pill"><b>Code Mode</b>, not MCP</span>
+        <span class="pill"><b>Node</b> ≥ 22.13</span>
+        <span class="pill"><b>macOS</b> · Linux</span>
+      </div>
+    </div>
+    <div class="stack" aria-label="AXIOM screenshots">
+      <div class="shot s1"><img src="/assets/graph.jpg" alt="Research graph of findings, sources and critiques" /></div>
+      <div class="shot s2"><img src="/assets/dashboard.jpg" alt="AXIOM dashboard with the next-step guide" /></div>
+      <div class="shot s3"><img src="/assets/debate.jpg" alt="Structured debate between agents" /></div>
+    </div>
+  </div>
+
+  <section id="how">
+    <div class="wrap">
+      <div class="sec-head reveal"><div class="eyebrow">How it works</div><h2>Five stages. You approve the plan, the agents do the rest.</h2>
+        <p>AXIOM's orchestrator drives each stage. Agents act only by writing short programs against a typed <code>axiom.*</code> API that run in a locked-down sandbox.</p></div>
+      <div class="flow reveal">
+        <div class="stage"><i>01</i><b>Plan</b><span>A Research Director splits the question into independent tasks and assigns agents and roles.</span><br /><span class="you">you approve</span></div>
+        <div class="stage"><i>02</i><b>Investigate</b><span>Agents work in parallel and cannot see each other's findings. The permission layer enforces this.</span></div>
+        <div class="stage"><i>03</i><b>Cross-review</b><span>Every finding is critiqued by another agent: verdict, weak points, missing evidence, alternatives.</span></div>
+        <div class="stage"><i>04</i><b>Revise</b><span>Authors revise, defend or withdraw. Every version and its rationale is kept.</span></div>
+        <div class="stage"><i>05</i><b>Synthesize</b><span>A synthesizer writes a 14-section dossier. AXIOM builds the reference list from the cited ids, never the model.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="wrap">
+      <div class="sec-head reveal"><div class="eyebrow">Features</div><h2>Built for evidence, not eloquence</h2>
+        <p>Many agents disagreeing in a structured way, with every claim traceable to a source.</p></div>
+      <div class="grid g3">
+        <div class="card feat tilt reveal"><div class="ico" style="--c:#3fc1a5">📚</div><h3>Real literature only</h3><p>Sources come from OpenAlex, Crossref, Europe PMC, PubMed, arXiv and Semantic Scholar. Agents can cite only ids AXIOM stored, and unverifiable references stay labelled UNVERIFIED.</p></div>
+        <div class="card feat tilt reveal"><div class="ico" style="--c:#7c8cff">⚖</div><h3>Evidence-graded claims</h3><p>"Established" needs two verified supporting sources and "supported" needs one. The runtime rejects stronger labels that lack them.</p></div>
+        <div class="card feat tilt reveal"><div class="ico" style="--c:#ef6b7b">⚔</div><h3>Structured debate</h3><p>Critiques record a verdict, the strongest and weakest points, unsupported claims and alternative explanations. Eight strategies change the workflow, from adversarial to falsification.</p></div>
+        <div class="card feat tilt reveal"><div class="ico" style="--c:#a46bff">✉</div><h3>Steer mid-run</h3><p>Message one agent or all of them while they work. Delivery is confirmed when the agent replies. A shared knowledge store carries methods and decisions between investigations.</p></div>
+        <div class="card feat tilt reveal"><div class="ico" style="--c:#e5b45a">⛨</div><h3>Guardrails and supervision</h3><p>Limits on turns, time, cost, restarts and messages pause a run instead of letting it spiral. Crashed agents restart in the same session; crash loops are detected.</p></div>
+        <div class="card feat tilt reveal"><div class="ico" style="--c:#63a8ff">◎</div><h3>A dashboard that guides you</h3><p>A next-step card always tells you what to do. Watch agents think live, explore the research graph, read the full runtime trace, or export everything as JSON.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tour">
+    <div class="wrap">
+      <div class="sec-head reveal"><div class="eyebrow">Tour</div><h2>See a real investigation</h2>
+        <p>Screenshots from an actual run: Claude and a local Llama model on "Does regular sauna bathing reduce cardiovascular mortality?"</p></div>
+      <div class="tabs reveal" role="tablist" id="tabs"></div>
+      <div class="viewer reveal" id="viewer">
+        <div class="frame"><div class="bar"><i></i><i></i><i></i></div><img id="tour-img" src="/assets/dashboard.jpg" alt="" /></div>
+      </div>
+      <p class="caption" id="tour-cap"></p>
+    </div>
+  </section>
+
+  <section id="agents">
+    <div class="wrap">
+      <div class="sec-head reveal"><div class="eyebrow">Agent support</div><h2>Bring the AI tools you already use</h2>
+        <p>AXIOM drives each provider through its official CLI or local API, with the provider's own tools disabled. It never stores your credentials: each CLI uses its own login.</p></div>
+      <div class="card reveal" style="padding: 6px 8px; overflow-x: auto">
+        <table>
+          <thead><tr><th>Agent</th><th>How AXIOM drives it</th><th>Session resume</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td><b>Claude Code</b></td><td><code>claude -p</code> with tools, MCP and user settings disabled</td><td><code>--resume</code></td><td class="ok">✓ verified</td></tr>
+            <tr><td><b>Codex CLI</b></td><td><code>codex exec --json</code>, read-only sandbox, <code>approval_policy=never</code></td><td><code>exec resume</code></td><td class="ok">✓ verified</td></tr>
+            <tr><td><b>Antigravity (Gemini)</b></td><td><code>agy -p --sandbox</code></td><td><code>--conversation</code></td><td class="wait">⚠ not yet verified</td></tr>
+            <tr><td><b>Ollama</b></td><td>Local HTTP <code>/api/chat</code></td><td>history kept by AXIOM</td><td class="ok">✓ verified</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note reveal">A Gemini turn has not been observed yet because the test account was quota-limited. Run <code>npm run doctor antigravity</code> to check it on yours. Small local models follow the protocol but produce weaker science; use them as extra perspectives.</p>
+    </div>
+  </section>
+
+  <section id="safety">
+    <div class="wrap grid g2">
+      <div class="reveal">
+        <div class="sec-head" style="margin-bottom: 22px"><div class="eyebrow">Scientific integrity</div><h2>Nothing invented</h2></div>
+        <ul class="ticks">
+          <li><b>Registry-only sources.</b> Literature records come only from scholarly registry APIs.</li>
+          <li><b>Citation checks.</b> References recalled from memory are checked against Crossref and OpenAlex. Failures stay UNVERIFIED.</li>
+          <li><b>Excerpt checks.</b> Quoted excerpts are matched against the stored abstract. Findings with no evidence are shown as model reasoning only.</li>
+          <li><b>Machine-built references.</b> The dossier's reference list comes from cited ids, and unknown ids are flagged inline.</li>
+        </ul>
+      </div>
+      <div class="reveal">
+        <div class="sec-head" style="margin-bottom: 22px"><div class="eyebrow">Safety controls</div><h2>Agents stay in the box</h2></div>
+        <ul class="ticks" style="--c: var(--accent)">
+          <li><b>Code Mode sandbox.</b> Agent programs run under <code>node --permission</code>: no filesystem, network, child processes or code generation from strings.</li>
+          <li><b>No permission bypasses.</b> Provider CLIs run with their own tools disabled, in empty per-agent folders.</li>
+          <li><b>Secrets redacted.</b> Agents get an allowlisted environment, and your personal settings are scrubbed from logs and transcripts.</li>
+          <li><b>Local only.</b> The API binds to 127.0.0.1, rejects foreign hosts and requires a CSRF header on every change.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="dev">
+    <div class="wrap">
+      <div class="sec-head reveal"><div class="eyebrow">For developers</div><h2>Run several agents in parallel from your own code</h2>
+        <p>Use the same agents in your own programs: Claude Code, Codex, Gemini, local models, or any function you write. Fan a prompt out to all of them, race them, or spread a batch across them. No MCP: you call plain functions and get plain values back. When an agent's free quota runs out, its task moves to another agent.</p></div>
+      <div class="grid g2">
+        <div class="term reveal">
+          <div class="term-h"><i></i><i></i><i></i>&nbsp; TypeScript SDK (no server)<button data-copy="d1">Copy</button></div>
+<pre id="d1"><span class="p">import</span> { createAxiom } <span class="p">from</span> 'axiom/sdk';
+
+const ax = await createAxiom();   <span class="c">// your logged-in agents</span>
+const all = await ax.fanOut('Explain CRDTs briefly');
+const { winner } = await ax.race([
+  { agent: 'claude', prompt: 'Name a sort' },
+  { agent: 'local-llama', prompt: 'Name a sort' },
+]);
+ax.add({ id: 'mine', run: async ({ prompt }) =&gt; myModel(prompt) });</pre>
+        </div>
+        <div class="term reveal">
+          <div class="term-h"><i></i><i></i><i></i>&nbsp; any language, over local HTTP<button data-copy="d2">Copy</button></div>
+<pre id="d2"><span class="p">$ </span>axiom run "Reply with one word: ready" --agents claude,codex
+<span class="p">$ </span>curl -s 127.0.0.1:4317/api/run \
+    -H 'content-type: application/json' -H 'x-axiom: 1' \
+    -d '{"prompt":"…","agents":"all","stream":true}'
+<span class="c"># NDJSON: start · text · handoff · result</span></pre>
+        </div>
+      </div>
+      <p class="note reveal">See "Developer SDK" in the README for the full API, the HTTP client and runnable examples.</p>
+    </div>
+  </section>
+
+  <section id="start">
+    <div class="wrap">
+      <div class="sec-head reveal"><div class="eyebrow">Quick start</div><h2>Running in a few minutes</h2>
+        <p>You need macOS or Linux, Node.js 22.13 or newer, and at least one of Claude Code, Codex CLI, Antigravity or Ollama.</p></div>
+      <div class="grid g2">
+        <div class="term reveal">
+          <div class="term-h"><i></i><i></i><i></i>&nbsp; install<button data-copy="q1">Copy</button></div>
+<pre id="q1"><span class="p">$ </span>git clone <span data-repo-text>https://github.com/xe3110/Axiom</span> axiom && cd axiom
+<span class="p">$ </span>npm install
+<span class="p">$ </span>cp .env.example .env   <span class="c"># optional: contact email / API keys</span>
+<span class="p">$ </span>npm run doctor         <span class="c"># finds your agent CLIs and tests each one</span>
+<span class="p">$ </span>npm run build && npm start
+<span class="c"># open http://127.0.0.1:4317</span></pre>
+        </div>
+        <div class="term reveal">
+          <div class="term-h"><i></i><i></i><i></i>&nbsp; or drive it from the CLI<button data-copy="q2">Copy</button></div>
+<pre id="q2"><span class="p">$ </span>npm link               <span class="c"># once, puts `axiom` on your PATH</span>
+<span class="p">$ </span>axiom new "Does sauna bathing reduce CV mortality?" \
+    --agents claude,local-llama
+<span class="p">$ </span>axiom approve &lt;id&gt;
+<span class="p">$ </span>axiom send &lt;id&gt; all "Weigh confounding carefully"
+<span class="p">$ </span>axiom watch &lt;id&gt;
+<span class="p">$ </span>axiom dossier &lt;id&gt; -o dossier.md</pre>
+        </div>
+      </div>
+      <p class="note reveal">AXIOM is deliberately local: it starts AI agents on your computer, so it is not meant to be hosted on a public server.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="card final tilt reveal" style="--rxm: 1">
+        <div class="eyebrow">Acknowledgements</div>
+        <h2>Inspired by <a href="https://github.com/zetbrush/multiagents">zetbrush/multiagents</a></h2>
+        <p>AXIOM borrows its team ideas: an orchestrator over several agent CLIs, messaging, a shared knowledge store, guardrails, supervision, a dashboard and a CLI. It shares no code, and it is not built on MCP: agents act only through Code Mode programs in a sandbox.</p>
+        <div class="cta"><a class="btn primary" data-repo href="#">View the source on GitHub</a><a class="btn" data-repo-path="#readme" href="#">Read the full README</a></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>AXIOM · local-first multi-AI research lab</span>
+    <span>No license has been chosen yet; all rights reserved. · <a data-repo href="#">GitHub</a></span>
+  </div>
+</footer>
+
+<script>
+(() => {
+  // ---- repository links: one source of truth in <meta name="axiom-repo"> ----
+  const repo = document.querySelector('meta[name="axiom-repo"]').content.replace(/\/$/, '');
+  document.querySelectorAll('[data-repo]').forEach(a => { a.href = repo; a.target = '_blank'; a.rel = 'noopener'; });
+  document.querySelectorAll('[data-repo-path]').forEach(a => { a.href = repo + a.dataset.repoPath; a.target = '_blank'; a.rel = 'noopener'; });
+  document.querySelectorAll('[data-repo-text]').forEach(s => { s.textContent = repo; });
+
+  // ---- copy buttons ----
+  document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+    const text = document.getElementById(b.dataset.copy).innerText.split('\n').map(l => l.replace(/^\$ /, '').replace(/\s+#.*$/, '')).filter(l => l.trim()).join('\n');
+    try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { b.textContent = 'Select & copy'; }
+    setTimeout(() => (b.textContent = 'Copy'), 1600);
+  }));
+
+  // ---- tour ----
+  const shots = [
+    ['dashboard', 'Dashboard', 'The lab overview. The next-step card at the top always names the one thing to do now, and tracks where you are on the six-step path.'],
+    ['debate', 'Debate', 'Cross-review: Claude critiques a finding from the local Llama model, listing its strongest and weakest points and the claims the evidence does not support.'],
+    ['findings', 'Findings', 'Findings with their evidential label, confidence, cited sources and revision history. Light theme.'],
+    ['graph', 'Research graph', 'The research graph links the question to findings, hypotheses, sources, critiques and contradictions.'],
+    ['dossier', 'Dossier', 'The 14-section dossier, grouped by evidential status. Every reference chip points to a stored source.'],
+    ['messages', 'Messages', 'Steering a run: messages from the lead to one agent or to everyone, with per-agent delivery confirmation.'],
+    ['hypotheses', 'Hypotheses', 'Hypotheses proposed during an investigation, with the tests or experiments that could confirm or refute them.'],
+  ];
+  const tabs = document.getElementById('tabs'), img = document.getElementById('tour-img'), cap = document.getElementById('tour-cap');
+  const show = i => {
+    const [f, , c] = shots[i];
+    img.src = `/assets/${f}.jpg`; img.alt = c; cap.textContent = c;
+    [...tabs.children].forEach((t, j) => { t.classList.toggle('on', i === j); t.setAttribute('aria-selected', i === j); });
+  };
+  shots.forEach(([, label], i) => { const b = document.createElement('button'); b.className = 'tab'; b.role = 'tab'; b.textContent = label; b.onclick = () => show(i); tabs.append(b); });
+  show(0);
+  shots.forEach(([f]) => { const p = new Image(); p.src = `/assets/${f}.jpg`; });
+
+  // ---- reveal on scroll ----
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.12 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+  // ---- starfield (deterministic) ----
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  [[160, 0], [80, 1], [34, 2]].forEach(([n, k]) => {
+    const sh = Array.from({ length: n }, () => `${Math.round(rnd() * 2600)}px ${Math.round(rnd() * 2600)}px 0 ${rnd() > 0.85 ? 1 : 0}px #c9d2ff`).join(',');
+    document.querySelector(`#st${k} i`).style.boxShadow = sh;
+  });
+
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  // ---- parallax + tilt: CSS variables only, no layout work ----
+  const root = document.documentElement, viewer = document.getElementById('viewer');
+  let tx = 0, ty = 0, x = 0, y = 0, raf = 0, tiltEl = null;
+  const loop = () => {
+    x += (tx - x) * 0.07; y += (ty - y) * 0.07;
+    root.style.setProperty('--mx', x.toFixed(4)); root.style.setProperty('--my', y.toFixed(4));
+    raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.0005 ? requestAnimationFrame(loop) : 0;
+  };
+  addEventListener('pointermove', e => {
+    tx = (e.clientX / innerWidth) * 2 - 1; ty = (e.clientY / innerHeight) * 2 - 1;
+    if (!raf) raf = requestAnimationFrame(loop);
+    const t = e.target.closest?.('.tilt');
+    if (tiltEl && tiltEl !== t) { tiltEl.style.setProperty('--rx', '0deg'); tiltEl.style.setProperty('--ry', '0deg'); tiltEl.classList.remove('on'); }
+    tiltEl = t;
+    if (t) {
+      const r = t.getBoundingClientRect(), px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+      t.style.setProperty('--ry', `${((px - 0.5) * 7).toFixed(2)}deg`); t.style.setProperty('--rx', `${((0.5 - py) * 7).toFixed(2)}deg`);
+      t.style.setProperty('--px', `${px * 100}%`); t.style.setProperty('--py', `${py * 100}%`); t.classList.add('on');
+    }
+    const v = viewer.getBoundingClientRect();
+    if (e.clientY > v.top - 100 && e.clientY < v.bottom + 100) {
+      viewer.style.setProperty('--vx', (((e.clientX - v.left) / v.width - 0.5) * 6).toFixed(2));
+      viewer.style.setProperty('--vy', ((0.5 - (e.clientY - v.top) / v.height) * 4).toFixed(2));
+    }
+  }, { passive: true });
+  addEventListener('scroll', () => root.style.setProperty('--sy', String(scrollY)), { passive: true });
+})();
+</script>
+</body>
+</html>

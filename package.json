@@ -1,0 +1,80 @@
+{
+  "name": "axiom",
+  "version": "0.1.0",
+  "description": "AXIOM: local-first multi-agent AI research lab with a Code Mode orchestration runtime",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xe3110/Axiom.git"
+  },
+  "homepage": "https://github.com/xe3110/Axiom#readme",
+  "bugs": {
+    "url": "https://github.com/xe3110/Axiom/issues"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n server,web -c cyan,magenta \"npm:dev:server\" \"npm:dev:web\"",
+    "dev:server": "tsx watch --clear-screen=false server/index.ts",
+    "dev:web": "vite",
+    "build": "vite build",
+    "start": "NODE_ENV=production tsx server/index.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "tsx --test tests/runtime.test.ts tests/lab.test.ts tests/quota.test.ts tests/swarm.test.ts",
+    "doctor": "tsx server/doctor.ts",
+    "test:live": "tsx --test tests/*.live.test.ts",
+    "axiom": "node bin/axiom.mjs"
+  },
+  "license": "UNLICENSED",
+  "type": "module",
+  "dependencies": {
+    "d3-force": "^3.0.1",
+    "dompurify": "^3.5.1",
+    "marked": "^18.4.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "unpdf": "^3.1.0",
+    "zod": "^4.6.7",
+    "tsx": "^4.23.15"
+  },
+  "devDependencies": {
+    "@types/d3-force": "^3.0.10",
+    "@types/dompurify": "^3.0.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "concurrently": "^10.1.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22.13"
+  },
+  "bin": {
+    "axiom": "bin/axiom.mjs"
+  },
+  "files": [
+    "bin",
+    "cli",
+    "server",
+    "shared",
+    "web",
+    "dist",
+    "vite.config.ts",
+    "tsconfig.json",
+    ".env.example",
+    "README.md",
+    "sdk",
+    "examples"
+  ],
+  "exports": {
+    "./sdk": {
+      "types": "./sdk/index.ts",
+      "default": "./sdk/index.mjs"
+    },
+    "./client": {
+      "types": "./sdk/client.d.ts",
+      "default": "./sdk/client.mjs"
+    },
+    "./package.json": "./package.json"
+  }
+}

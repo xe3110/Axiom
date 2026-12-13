@@ -1,0 +1,21 @@
+# Dependencies and build output
+node_modules/
+dist/
+
+# Local configuration: personal values and keys. Commit .env.example only.
+.env
+.env.*
+!.env.example
+
+# Runtime data: database, uploads, dossiers, agent sessions and workspaces
+data/
+
+# Logs and OS / editor files
+*.log
+logs/
+.DS_Store
+.vscode/
+.idea/
+
+# Cloudflare Wrangler local state
+.wrangler/
