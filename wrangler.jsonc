@@ -1,9 +1,0 @@
-// Cloudflare config for the public landing page only (site/).
-// The AXIOM app itself is local-first and is not deployed: see README "Landing page".
-{
-  "name": "axiom-research-lab",
-  "compatibility_date": "2026-11-01",
-  "assets": { "directory": "./site" },
-  // Needed by `wrangler preview` (may be empty).
-  "previews": {}
-}

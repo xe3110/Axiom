@@ -17,5 +17,3 @@ logs/
 .vscode/
 .idea/
 
-# Cloudflare Wrangler local state
-.wrangler/

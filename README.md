@@ -480,16 +480,6 @@ npm run typecheck
 
 Tests use a throwaway database and never call an AI provider. Provider behaviour is checked only by `doctor` and by real investigations. There are no mocked provider responses.
 
-## Landing Page
-
-`site/` holds a static, public landing page for the project (logo, screenshots and the README highlights). It has no scripts from other sites, no fonts loaded from elsewhere and no tracking. `wrangler.jsonc` deploys only that folder to Cloudflare as static assets. The AXIOM app itself is local-first and is **not** deployed: it starts AI agents on your machine and must not be exposed to the internet.
-
-1. The repository URL is set once, in the `<meta name="axiom-repo">` tag at the top of `site/index.html` (currently `https://github.com/xe3110/Axiom`). Every GitHub link on the page uses it; change it there if the repo moves.
-2. Preview locally: `npx wrangler dev` (or any static file server pointed at `site/`).
-3. Publish: `npx wrangler deploy`, or `npx wrangler preview` for a separate preview URL. Wrangler asks you to log in to Cloudflare the first time.
-
-The screenshots in `site/assets/` come from a real run. If you retake them, use a copy of your database without personal projects; your own research questions appear in the sidebar, the dashboard and the hypotheses list.
-
 ## Requirements
 
 - macOS or Linux, Node.js ≥ 22.13 (developed on Node 26; uses `node:sqlite` and `--permission`)
