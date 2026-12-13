@@ -22,7 +22,7 @@
     "test:live": "tsx --test tests/*.live.test.ts",
     "axiom": "node bin/axiom.mjs"
   },
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "dependencies": {
     "d3-force": "^3.0.1",

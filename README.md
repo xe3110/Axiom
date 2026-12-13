@@ -2,7 +2,7 @@
 
 # AXIOM
 
-![node](https://img.shields.io/badge/node-%E2%89%A522.13-3c873a) ![orchestration](https://img.shields.io/badge/orchestration-Code%20Mode%20(no%20MCP)-7c8cff) ![local-first](https://img.shields.io/badge/local--first-127.0.0.1-555)
+![node](https://img.shields.io/badge/node-%E2%89%A522.13-3c873a) ![orchestration](https://img.shields.io/badge/orchestration-Code%20Mode%20(no%20MCP)-7c8cff) ![local-first](https://img.shields.io/badge/local--first-127.0.0.1-555) ![license](https://img.shields.io/badge/license-MIT-blue)
 
 A multi-AI research lab for **Claude Code, Codex CLI, Antigravity (Gemini) and local Ollama models**. You ask a scientific question. Several AI agents investigate it independently, publish findings with real citations, critique each other's work, revise, and hand off to a synthesizer that writes a research dossier. Every conclusion is labelled established, supported, plausible or speculative.
 
@@ -509,4 +509,4 @@ Inspired by [zetbrush/multiagents](https://github.com/zetbrush/multiagents) (MIT
 
 ## License
 
-No license has been chosen yet. Until a `LICENSE` file is added, all rights are reserved.
+[MIT](LICENSE). You may use, modify and redistribute AXIOM, including commercially, as long as the copyright and license notice are kept.
